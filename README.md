@@ -44,7 +44,7 @@ make
 ### Run
 You need to specify the input file name (which should be placed in the `inputs/` folder). The rendered results will be automatically saved to the `outputs/` folder and will retain the same name as the input file:
 ``` bash
-./raytracer1a inputs/your_scene_name.txt
+./build/raytracer1a inputs/your_scene_name.txt
 ```
 
 ### Clean up
