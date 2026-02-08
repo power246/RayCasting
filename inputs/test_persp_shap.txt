@@ -1,0 +1,21 @@
+imsize 800 600
+eye 0 2 5
+viewdir 0 -0.3 -1
+updir 0 1 0
+vfov 100
+bkgcolor 0.1 0.1 0.15
+
+# A flattened purple ellipsoid (left)
+mtlcolor 0.7 0.3 0.9
+ellipsoid -5 0 0 1.5 0.8 1.5
+
+# An upright deep blue cylinder (center)
+mtlcolor 0.1 0.4 0.8
+cylinder 0 -2 -5  0 1 0  1.2 6.0
+
+# A golden cone with its vertex pointing upwards (right)
+mtlcolor 0.9 0.7 0.1
+cone 5 -2 0  0 1 0  25.0 5.0
+
+# A white ball in the distance, it should look smaller than it should be
+sphere 0 -10 -20 2.0

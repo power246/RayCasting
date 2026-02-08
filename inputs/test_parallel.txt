@@ -1,0 +1,17 @@
+eye 0 0 10
+viewdir 0 0 -1
+updir 0 1 0
+parallel 10
+imsize 800 600
+bkgcolor 0.1 0.1 0.2
+
+mtlcolor 1.0 0.0 0.0
+sphere -2.5 0 0 1.5
+
+mtlcolor 0.0 0.8 0.4
+sphere 2.5 0 -10 1.5
+
+mtlcolor 1.0 1.0 1.0
+sphere 0 4.5 -5 0.2
+sphere 1 4.5 -5 0.2
+sphere 2 4.5 -5 0.2
