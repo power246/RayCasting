@@ -1,8 +1,8 @@
 imsize 800 600
-eye 0 2 5
+eye 0 5 15
 viewdir 0 -0.3 -1
 updir 0 1 0
-vfov 100
+vfov 45
 bkgcolor 0.1 0.1 0.15
 
 # A flattened purple ellipsoid (left)

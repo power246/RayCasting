@@ -6,10 +6,15 @@ A ray tracker based on C++ implementation, supporting intersection operations fo
 
 ## Features
 - **Multiple geometries support:**
+    - Triangle
     - Sphere
     - Ellipsoid (axis aligned ellipsoid)
     - Cylinder
     - Cone
+- **Material and shading support:**
+    - Material
+    - Texture
+    - Normal map
 - **Camera system:**
     - Perspective Projection
     - Parallel Projection
@@ -26,6 +31,7 @@ A ray tracker based on C++ implementation, supporting intersection operations fo
 ├── src/              # Source Files (.cpp)
 ├── inputs/           # scene description file
 ├── outputs/          # generated image (.ppm)
+├── texture/          # texture image (.ppm)
 ├── build/            # build files after compilation
 │   ├── obj/          # object files
 │   ├── raytracer1a   # executable file
@@ -66,7 +72,23 @@ The scene file is parsed line by line, and supports the following keywords:
 | `bkgcolor` |  r g b | A single solid ‘background’ color (scale from 0-1) | 
 | `vfov` | fov<sub>v</sub> | The vertical field of view (in degrees; if `parallel` is set, do not set this) | 
 | `parallel` | frustum_height | Height of parallel projection (if `vfov` is set, do not set this) | 
-| `mtlcolor` | r g b | A current ‘material’ color (scale from 0-1; must be defined before any Geometric Objects) |
+| `mtlcolor` | Od<sub>r</sub> Od<sub>g</sub> Od<sub>b</sub> Os<sub>r</sub> Os<sub>g</sub> Os<sub>b</sub> ka kd ks n | A current ‘material’ color (scale from 0-1; must be defined before any Geometric Objects). `Od` represents the diffuse color; `Os` represents the specular color; `ka`(ambient coefficient), `kd`(diffuse coefficient), `ks`(specular coefficient), `n`(shininess exponent) are lighting coefficient. |
+| `texture` | ppmfile | A current ‘texture’. ppmfile: A PPM file stored in `texture/` |
+| `bump` | ppmfile | A current ‘normal maps’. ppmfile: A PPM file stored in `texture/` |
+| `light` | x y z w i | A point light source is defined by a 3D location in space (x, y, z, 1), and a directional light source is defined by a vector (x, y, z, 0); `i` is light source intensity (positive less than 1). |
+| `attlight` | x y z w i c<sub>1</sub> c<sub>2</sub> c<sub>3</sub> | Useing for light source attenuation, `x`, `y`, `z`, `w`, `i` are the same definition as parameters in `light`. c<sub>1</sub>, c<sub>2</sub>, c<sub>3</sub> are distance attenuation coefficient. |
+| `depthcueing` | dc<sub>r</sub> dc<sub>g</sub> dc<sub>b</sub> &#593;<sub>min</sub> &#593;<sub>max</sub> dist<sub>min</sub> dist<sub>max</sub> | Using for depth cueing. (dc<sub>r</sub> dc<sub>g</sub> dc<sub>b</sub>) are depth cue color; &#593;<sub>min</sub>, &#593;<sub>max</sub> are mix intensity range; dist<sub>min</sub>, dist<sub>max</sub> are distance range. |
+
+### Triangles settings:
+| Keyword | Parameter | Description |
+| --- | --- | --- |
+| `v` | x y z | Vertex positions | 
+| `vn` | nx ny nz | Vertex normal vectors. |
+| `vt` | u v | Vertex texture coordinates. | 
+| `f` | v<sub>1</sub> v<sub>2</sub> v<sub>3</sub> | Triangle definitions, consisting of appropriate indices into the vertex array, starting at 1 (not 0). | 
+| `f` | v<sub>1</sub>//vn<sub>1</sub> v<sub>2</sub>//vn<sub>2</sub> v<sub>3</sub>//vn<sub>3</sub> | Smooth shaded triangle. | 
+| `f` | v<sub>1</sub>/vt<sub>1</sub> v<sub>2</sub>/vt<sub>2</sub> v<sub>3</sub>/vt<sub>3</sub> | Flat-shaded textured triangle. | 
+| `f` | v<sub>1</sub>/vt<sub>1</sub>/vn<sub>1</sub> v<sub>2</sub>/vt<sub>2</sub>/vn<sub>2</sub> v<sub>3</sub>/vt<sub>3</sub>/vn<sub>3</sub> | Smooth-shaded textured triangle | 
 
 ### Geometric objects settings:
 | Keyword | Parameter | Description |
@@ -78,31 +100,75 @@ The scene file is parsed line by line, and supports the following keywords:
 
 
 ## Example Scene Design
-Inside `inputs/test.txt`:
+Inside `inputs/cube_frame.txt`:
 ```
-# Basic Settings
-imsize 800 600
-eye 0 5 15
-viewdir 0 -0.3 -1
+# cube_frame.txt
+# Make a cube frame
+imsize 1200 900
+eye 7 8 10
+viewdir -0.7 -0.8 -1
 updir 0 1 0
 vfov 45
-bkgcolor 0.1 0.1 0.15
+bkgcolor 0.05 0.05 0.1
 
-# A flattened purple ellipsoid (left)
-mtlcolor 0.7 0.3 0.9
-ellipsoid -5 0 0 1.5 0.8 1.5
+# Lighting
+light 5 10 5 1 0.8
 
-# An upright deep blue cylinder (center)
-mtlcolor 0.1 0.4 0.8
-cylinder 0 -2 -5  0 1 0  1.2 6.0
+# Corner soccerball (Vertices)
+mtlcolor 1.0 1.0 1.0  1.0 1.0 1.0  0.1 0.6 0.3 50
+texture soccerball.ppm
 
-# A golden cone with its vertex pointing upwards (right)
-mtlcolor 0.9 0.7 0.1
-cone 5 -2 0  0 1 0  25.0 5.0
+sphere -2 -2 -2 0.4
+sphere  2 -2 -2 0.4
+sphere  2  2 -2 0.4
+sphere -2  2 -2 0.4
+sphere -2 -2  2 0.4
+sphere  2 -2  2 0.4
+sphere  2  2  2 0.4
+sphere -2  2  2 0.4
 
-# A white ball in the distance, it should look smaller than it should be
-mtlcolor 1.0 1.0 1.0
-sphere 0 -10 -20 2.0
+# Silver Frame (Edges)
+# No texture for the frame tubes
+texture none
+mtlcolor 0.8 0.8 0.8  1.0 1.0 1.0  0.1 0.5 0.4 20
+
+# Bottom edges
+cylinder -2 -2 -2  1 0 0  0.2 4
+cylinder  2 -2 -2  0 1 0  0.2 4
+cylinder  2  2 -2 -1 0 0  0.2 4
+cylinder -2  2 -2  0 -1 0  0.2 4
+
+# Top edges
+cylinder -2 -2  2  1 0 0  0.2 4
+cylinder  2 -2  2  0 1 0  0.2 4
+cylinder  2  2  2 -1 0 0  0.2 4
+cylinder -2  2  2  0 -1 0  0.2 4
+
+# Vertical pillars
+cylinder -2 -2 -2  0 0 1  0.2 4
+cylinder  2 -2 -2  0 0 1  0.2 4
+cylinder  2  2 -2  0 0 1  0.2 4
+cylinder -2  2 -2  0 0 1  0.2 4
+
+# Grass Lawn (Triangles)
+v  10 -2.2  10
+v -10 -2.2  10
+v -10 -2.2 -10
+v  10 -2.2 -10
+
+# Define texture coordinates for the lawn (tiling)
+vt 0 0
+vt 1 0
+vt 1 1
+vt 0 1
+
+# Set grass material and texture
+mtlcolor 0.2 0.8 0.2  0.1 0.1 0.1  0.1 0.8 0 5
+texture grass.ppm
+
+# Create the square lawn using two triangles
+f 1/1 2/2 3/3
+f 1/1 3/3 4/4
 ```
 
 

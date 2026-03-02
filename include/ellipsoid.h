@@ -9,8 +9,8 @@ public:
     Point3 center;
     float xRadius, yRadius, zRadius;
 
-    // center cnt, x-axis radius a, y-axis radius b, z-axis radius c, color col
-    Ellipsoid(Point3 cnt, float a, float b, float c, Color col);
+    // center cnt, x-axis radius a, y-axis radius b, z-axis radius c, material color m
+    Ellipsoid(Point3 cnt, float a, float b, float c, const Material& m);
 
     bool intersect(const Ray& ray, HitRecord& rec) override;
 };

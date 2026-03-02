@@ -9,8 +9,8 @@ public:
     Point3 center;
     float radius;
 
-    // center c, radius r, color col
-    Sphere(Point3 c, float r, Color col);
+    // center c, radius r, material color m
+    Sphere(Point3 c, float r, const Material& m, int tID = -1, int nID = -1);
 
     bool intersect(const Ray& ray, HitRecord& rec) override;
 };

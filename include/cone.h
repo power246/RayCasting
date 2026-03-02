@@ -10,8 +10,8 @@ public:
     float theta, height; // theta in degree
     Vector3 axisDir;
 
-    // apex point c, angle th, height h, axis direction axisDir, color col
-    Cone(Point3 c, float th, float h, Vector3 dir, Color col);
+    // apex point c, angle th, height h, axis direction axisDir, material color m
+    Cone(Point3 c, float th, float h, Vector3 dir, const Material& m);
 
     // inherit from Object
     bool intersect(const Ray& ray, HitRecord& rec) override;

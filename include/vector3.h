@@ -4,6 +4,7 @@
 #include "constants.h"
 #include <iostream>
 #include <cmath>
+#include <stdexcept>
 
 class Vector3 {
 public:

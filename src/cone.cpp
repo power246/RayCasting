@@ -2,7 +2,7 @@
 #include "constants.h"
 #include <cmath>
 
-Cone::Cone(Point3 c, float th, float h, Vector3 dir, Color col) : Object(col), center(c), theta(th), height(h), axisDir(dir) {}
+Cone::Cone(Point3 c, float th, float h, Vector3 dir, const Material& m) : Object(m), center(c), theta(th), height(h), axisDir(dir) {}
 
 bool Cone::intersect(const Ray& ray, HitRecord& rec) {
     Vector3 v = axisDir.normalize();
@@ -66,7 +66,18 @@ bool Cone::intersect(const Ray& ray, HitRecord& rec) {
         rec.t = tMin;
         rec.hit = true;
         rec.p = ray.pointAt(rec.t);
-        rec.color = this->mtlColor;
+        rec.mtl = this->mtlColor;
+        if (tMin == tCap) {
+            // If the intersection point is on the bottom face, the normal is v
+            Vector3 normal = v;
+            rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+        }
+        else {
+            // Side: The projection of the axial vector v in the plane perpendicular to the generatrix e
+            Vector3 e = (rec.p - center).normalize();
+            Vector3 normal = (e * v.dot(e) - v).normalize();
+            rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+        }
         return true;
     }
     return false;

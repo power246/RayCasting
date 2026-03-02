@@ -2,7 +2,7 @@
 #include "constants.h"
 #include <cmath>
 
-Cylinder::Cylinder(Point3 c, float r, float h, Vector3 dir, Color col) : Object(col), center(c), radius(r), height(h), axisDir(dir) {}
+Cylinder::Cylinder(Point3 c, float r, float h, Vector3 dir, const Material& m) : Object(m), center(c), radius(r), height(h), axisDir(dir) {}
 
 bool Cylinder::intersect(const Ray& ray, HitRecord& rec) {
     Vector3 v = axisDir.normalize();
@@ -65,7 +65,20 @@ bool Cylinder::intersect(const Ray& ray, HitRecord& rec) {
         rec.t = tMin;
         rec.hit = true;
         rec.p = ray.pointAt(rec.t);
-        rec.color = this->mtlColor;
+        rec.mtl = this->mtlColor;
+        if (tMin == tCap) {
+            // If the intersection point is on the bottom face, the normal is -v; if on the top face, the normal is v
+            float interaction = (rec.p - center).dot(v);
+            Vector3 normal = (interaction < Math::EPSILON) ? (v * -1.0f) : v;
+            rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+        }
+        else {
+            // Side: From the projection point P_axis on the axis, point towards P
+            Vector3 cp = rec.p - center;
+            Vector3 projection = v * cp.dot(v);
+            Vector3 normal = (cp - projection).normalize();
+            rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+        }
         return true;
     }
     return false;
