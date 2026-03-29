@@ -1,0 +1,63 @@
+eye 0 0.5 4.5
+imsize 256 256
+viewdir 0 0 -1
+updir 0 1 0
+vfov 55
+ 
+bkgcolor 0.02 0.02 0.02 1
+ 
+# Point light inside the box, slightly above center
+light 0 1.7 -0.5 1 0.85
+ 
+indirect 256
+ 
+# Floor (white)
+mtlcolor 0.80 0.80 0.80 0.3 0.3 0.3 0.1 0.80 0.1 20 1.0 1.0
+v -2.5 -1.5 -4.0
+v  2.5 -1.5 -4.0
+v  2.5 -1.5  1.5
+v -2.5 -1.5  1.5
+f 1 2 3
+f 1 3 4
+ 
+# Ceiling (white)
+mtlcolor 0.80 0.80 0.80 0.3 0.3 0.3 0.1 0.80 0.1 20 1.0 1.0
+v -2.5  2.2 -4.0
+v  2.5  2.2 -4.0
+v  2.5  2.2  1.5
+v -2.5  2.2  1.5
+f 5 6 7
+f 5 7 8
+ 
+# Back wall (white)
+mtlcolor 0.80 0.80 0.80 0.3 0.3 0.3 0.1 0.80 0.1 20 1.0 1.0
+v -2.5 -1.5 -4.0
+v  2.5 -1.5 -4.0
+v  2.5  2.2 -4.0
+v -2.5  2.2 -4.0
+f 9 10 11
+f 9 11 12
+ 
+# Left wall (bright red - bleeds red onto nearby surfaces)
+mtlcolor 0.95 0.05 0.05 0.4 0.1 0.1 0.1 0.85 0.05 10 1.0 1.0
+v -2.5 -1.5 -4.0
+v -2.5 -1.5  1.5
+v -2.5  2.2  1.5
+v -2.5  2.2 -4.0
+f 13 14 15
+f 13 15 16
+ 
+# Right wall (bright blue - bleeds blue onto nearby surfaces)
+mtlcolor 0.05 0.05 0.95 0.1 0.1 0.4 0.1 0.85 0.05 10 1.0 1.0
+v 2.5 -1.5 -4.0
+v 2.5 -1.5  1.5
+v 2.5  2.2  1.5
+v 2.5  2.2 -4.0
+f 17 18 19
+f 17 19 20
+ 
+# Central white sphere
+# Left side should appear slightly reddish (from red wall)
+# Right side should appear slightly bluish (from blue wall)
+mtlcolor 0.92 0.92 0.92 0.5 0.5 0.5 0.1 0.80 0.15 40 1.0 1.0
+sphere 0 -0.4 -1.5 0.85

@@ -10,7 +10,7 @@ OUT_DIR = $(BUILD_DIR)
 SRCS = $(wildcard $(SRC_DIR)/*.cpp)
 OBJS = $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(SRCS))
 
-TARGET = raytracer1c
+TARGET = raytracer1d
 
 all: $(OBJ_DIR) $(OUT_DIR) $(OUT_DIR)/$(TARGET)
 

@@ -69,15 +69,16 @@ The scene file is parsed line by line, and supports the following keywords:
 | `eye` | x y z | Camera position |
 | `viewdir` | vdir<sub>x</sub>  vdir<sub>y</sub>  vdir<sub>z</sub> | The central viewing direction |
 | `updir` | up<sub>x</sub>  up<sub>y</sub>  up<sub>z</sub> | The 'up' direction | 
-| `bkgcolor` |  r g b | A single solid ‘background’ color (scale from 0-1) | 
+| `bkgcolor` |  r g b eta | Background color (0-1) and the Refractive Index (eta) of the environment (e.g., 1.0 for air) | 
 | `vfov` | fov<sub>v</sub> | The vertical field of view (in degrees; if `parallel` is set, do not set this) | 
 | `parallel` | frustum_height | Height of parallel projection (if `vfov` is set, do not set this) | 
-| `mtlcolor` | Od<sub>r</sub> Od<sub>g</sub> Od<sub>b</sub> Os<sub>r</sub> Os<sub>g</sub> Os<sub>b</sub> ka kd ks n | A current ‘material’ color (scale from 0-1; must be defined before any Geometric Objects). `Od` represents the diffuse color; `Os` represents the specular color; `ka`(ambient coefficient), `kd`(diffuse coefficient), `ks`(specular coefficient), `n`(shininess exponent) are lighting coefficient. |
+| `mtlcolor` | Od<sub>r</sub> Od<sub>g</sub> Od<sub>b</sub> Os<sub>r</sub> Os<sub>g</sub> Os<sub>b</sub> ka kd ks n alpha eta | A current ‘material’ color (scale from 0-1; must be defined before any Geometric Objects). `Od` represents the diffuse color; `Os` represents the specular color; `ka`(ambient coefficient), `kd`(diffuse coefficient), `ks`(specular coefficient), `n`(shininess exponent) are lighting coefficient. `alpha` defines opacity (0.0 transparent, 1.0 opaque). `eta` is the refractive index. Enables refractive transparency and Beer's Law attenuation. |
 | `texture` | ppmfile | A current ‘texture’. ppmfile: A PPM file stored in `texture/` |
 | `bump` | ppmfile | A current ‘normal maps’. ppmfile: A PPM file stored in `texture/` |
 | `light` | x y z w i | A point light source is defined by a 3D location in space (x, y, z, 1), and a directional light source is defined by a vector (x, y, z, 0); `i` is light source intensity (positive less than 1). |
 | `attlight` | x y z w i c<sub>1</sub> c<sub>2</sub> c<sub>3</sub> | Useing for light source attenuation, `x`, `y`, `z`, `w`, `i` are the same definition as parameters in `light`. c<sub>1</sub>, c<sub>2</sub>, c<sub>3</sub> are distance attenuation coefficient. |
 | `depthcueing` | dc<sub>r</sub> dc<sub>g</sub> dc<sub>b</sub> &#593;<sub>min</sub> &#593;<sub>max</sub> dist<sub>min</sub> dist<sub>max</sub> | Using for depth cueing. (dc<sub>r</sub> dc<sub>g</sub> dc<sub>b</sub>) are depth cue color; &#593;<sub>min</sub>, &#593;<sub>max</sub> are mix intensity range; dist<sub>min</sub>, dist<sub>max</sub> are distance range. |
+| `indirect` | samples | Number of secondary rays for Diffuse Interreflection. High values (e.g., 1000+) produce realistic global illumination/color bleeding but increase render time significantly. |
 
 ### Triangles settings:
 | Keyword | Parameter | Description |

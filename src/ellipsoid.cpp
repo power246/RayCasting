@@ -41,11 +41,14 @@ bool Ellipsoid::intersect(const Ray& ray, HitRecord& rec) {
         rec.hit = true;
         rec.p = ray.pointAt(rec.t);
         rec.mtl = this->mtlColor;
+        rec.textureID = this->texID;
+        rec.normalTexID = this->normalTexID;
         Vector3 localP = rec.p - center;
-        Vector3 normal = Vector3(localP.x / (xRadius * xRadius), 
-                             localP.y / (yRadius * yRadius),
-                             localP.z / (zRadius * zRadius)).normalize();
-        rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+        Vector3 outwardNormal = Vector3(localP.x / (xRadius * xRadius), 
+                                       localP.y / (yRadius * yRadius),
+                                       localP.z / (zRadius * zRadius)).normalize();
+        rec.frontFace = (ray.direction.dot(outwardNormal) < 0);
+        rec.normal = rec.frontFace ? outwardNormal : (outwardNormal * -1.0f);
         return true;
     }
     return false;

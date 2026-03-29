@@ -43,6 +43,9 @@ public:
     Color bgColor;
     Color mltColor;
 
+    // background refractive index
+    float bgIOR = 1.0f; 
+
     // textures
     std::vector<std::shared_ptr<Texture>> textureList;
     std::vector<std::shared_ptr<Texture>> normalMapList;
@@ -61,6 +64,9 @@ public:
     std::vector<Light> lights;
     DepthCue dc;
 
+    // Diffuse Interreflection
+    int indirectSamples = 0;
+
     Camera camera;
     
 
@@ -72,15 +78,21 @@ public:
     bool loadScene(const std::string& filename);
 
     // culculate all the lights
-    Color shadeRay(const Ray& ray, const HitRecord& rec);
+    Color shadeRay(const Ray& ray, const HitRecord& rec, int depth, float currentIOR);
 
     // generate PPM data
     void render(const std::string& outputName);
+
+    // recursive tracing function
+    Color traceRay(const Ray& ray, int depth, float currentIOR);
+
     
 private:
     // Helper to parse face tokens like "v", "v/vt", "v//vn", or "v/vt/vn"
     void parseFaceToken(const std::string& token, int& v, int& vt, int& vn);
     
+    // Recursive restriction
+    const int MAX_DEPTH = 10;
 };
 
 #endif // SCENE_H

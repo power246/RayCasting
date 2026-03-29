@@ -66,18 +66,22 @@ bool Cylinder::intersect(const Ray& ray, HitRecord& rec) {
         rec.hit = true;
         rec.p = ray.pointAt(rec.t);
         rec.mtl = this->mtlColor;
+        rec.textureID = this->texID;
+        rec.normalTexID = this->normalTexID;
         if (tMin == tCap) {
-            // If the intersection point is on the bottom face, the normal is -v; if on the top face, the normal is v
+            // Cap: outward normal is -v for bottom cap, +v for top cap
             float interaction = (rec.p - center).dot(v);
-            Vector3 normal = (interaction < Math::EPSILON) ? (v * -1.0f) : v;
-            rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+            Vector3 outwardNormal = (interaction < Math::EPSILON) ? (v * -1.0f) : v;
+            rec.frontFace = (ray.direction.dot(outwardNormal) < 0);
+            rec.normal = rec.frontFace ? outwardNormal : (outwardNormal * -1.0f);
         }
         else {
-            // Side: From the projection point P_axis on the axis, point towards P
+            // Side: outward normal points away from the cylinder axis
             Vector3 cp = rec.p - center;
             Vector3 projection = v * cp.dot(v);
-            Vector3 normal = (cp - projection).normalize();
-            rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+            Vector3 outwardNormal = (cp - projection).normalize();
+            rec.frontFace = (ray.direction.dot(outwardNormal) < 0);
+            rec.normal = rec.frontFace ? outwardNormal : (outwardNormal * -1.0f);
         }
         return true;
     }

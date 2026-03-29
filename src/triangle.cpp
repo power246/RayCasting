@@ -64,6 +64,10 @@ bool Triangle::intersect(const Ray& ray, HitRecord& rec) {
         // Barycentric weights for interpolation
         float w = 1.0f - u - v;
 
+        // frontFace is determined by the geometric face normal
+        Vector3 faceNormal = edge1.cross(edge2).normalize();
+        rec.frontFace = (ray.direction.dot(faceNormal) < 0);
+
         // Smooth shading
         if (vnIdx[0] != -1 && vnIdx[1] != -1 && vnIdx[2] != -1) {
             Vector3 smoothNormal = poolVN[vnIdx[0]] * w + 
@@ -118,4 +122,3 @@ bool Triangle::intersect(const Ray& ray, HitRecord& rec) {
 
     return false;
 }
-

@@ -61,10 +61,12 @@ bool Scene::loadScene(const std::string& filename) {
                 hasImSize = true;
             }
             else if (cmd == "bkgcolor") {
-                float r, g, b;
-                if (!(ss >> r >> g >> b)) throw std::runtime_error("Format of the BKGCOLOR parameter is incorrect (needs \"bkgcolor (flaot)r (flaot)g (flaot)b\").");
+                float r, g, b, eta;
+                if (!(ss >> r >> g >> b >> eta)) throw std::runtime_error("Format of the BKGCOLOR parameter is incorrect (needs \"bkgcolor (float)r (float)g (float)b (float)eta\").");
                 if (r < 0.0f || r > 1.0f || g < 0.0f || g > 1.0f || b < 0.0f || b > 1.0f) throw std::runtime_error("Value of the BKGCOLOR parameter is invalid (needs 0.0 <= r, g, b <= 1.0).");
+                if (eta < 0.0f) throw std::runtime_error("Value of the BKGCOLOR index of refraction (eta) is invalid (needs 0.0 <= eta).");
                 bgColor.set(r, g, b);
+                bgIOR = eta;
                 hasBgColor = true;
             }
             else if (cmd == "parallel") {
@@ -91,7 +93,7 @@ bool Scene::loadScene(const std::string& filename) {
             }
             else if (cmd == "depthcueing") {
                 float r, g, b, amin, amax, dmin, dmax;
-                if (!(ss >> r >> g >> b >> amin >> amax >> dmin >> dmax)) throw std::runtime_error("Format of the DSEPTHCUEING parameter is incorrect (needs \"depthcueing (flaot) r, g, b, amin, amax, dmin, dmax\").");
+                if (!(ss >> r >> g >> b >> amin >> amax >> dmin >> dmax)) throw std::runtime_error("Format of the DSEPTHCUEING parameter is incorrect (needs \"depthcueing (float) r, g, b, amin, amax, dmin, dmax\").");
                 if (r < 0.0f || r > 1.0f || g < 0.0f || g > 1.0f || b < 0.0f || b > 1.0f) throw std::runtime_error("Value of the DSEPTHCUEING dcColor is invalid (needs 0.0 <= r, g, b <= 1.0).");
                 if (amin < 0.0f || amin > 1.0f || amax < 0.0f || amax > 1.0f) throw std::runtime_error("DEPTHCUEING alpha values (amin, amax) must be between 0.0 and 1.0.");
                 if (amax <= amin) throw std::runtime_error("DEPTHCUEING amax must be greater than amin.");
@@ -105,18 +107,22 @@ bool Scene::loadScene(const std::string& filename) {
                 this->dc.enabled = true;
             }
             else if (cmd == "mtlcolor") {
-                float odr, odg, odb, osr, osg, osb, ka, kd, ks, n;
-                if (!(ss >> odr >> odg >> odb >> osr >> osg >> osb >> ka >> kd >> ks >> n)) throw std::runtime_error("Format of the MTLCOLOR parameter is incorrect (needs \"mtlcolor (flaot)odr odg odb osr osg osb ka kd ks n\").");
+                float odr, odg, odb, osr, osg, osb, ka, kd, ks, n, alpha, eta;
+                if (!(ss >> odr >> odg >> odb >> osr >> osg >> osb >> ka >> kd >> ks >> n >> alpha >> eta)) throw std::runtime_error("Format of the MTLCOLOR parameter is incorrect (needs \"mtlcolor (float)odr odg odb osr osg osb ka kd ks n alpha eta\").");
                 if (odr < 0.0f || odr > 1.0f || odg < 0.0f || odg > 1.0f || odb < 0.0f || odb > 1.0f) throw std::runtime_error("Value of MTLCOLOR diffuseColor (Od) is invalid (needs 0.0 <= odr, odg, odb <= 1.0).");
                 if (osr < 0.0f || osr > 1.0f || osg < 0.0f || osg > 1.0f || osb < 0.0f || osb > 1.0f) throw std::runtime_error("Value of MTLCOLOR specularColor (Os) is invalid (needs 0.0 <= osr, osg, osb <= 1.0).");
                 if (ka < 0.0f || ka > 1.0f || kd < 0.0f || kd > 1.0f || ks < 0.0f || ks > 1.0f) throw std::runtime_error("Value of MTLCOLOR ka, kd, ks is invalid (needs 0.0 <= ka, kd, ks <= 1.0).");
                 if (n < 0.0f) throw std::runtime_error("Value of MTLCOLOR shininess (n) is invalid (needs 0.0 <= n).");
+                if (alpha < 0.0f || alpha > 1.0f) throw std::runtime_error("Value of MTLCOLOR opacity (alpha) is invalid (needs 0.0 <= alpha <= 1.0).");
+                if (eta < 0.0f) throw std::runtime_error("Value of MTLCOLOR refraction (eta) is invalid (needs 0.0 <= eta).");
                 currentMtl.diffuseColor = Color(odr, odg, odb);
                 currentMtl.specularColor = Color(osr, osg, osb);
                 currentMtl.ka = ka;
                 currentMtl.kd = kd;
                 currentMtl.ks = ks;
                 currentMtl.n = n;
+                currentMtl.alpha = alpha;
+                currentMtl.eta = eta;
                 hasMtlColor = true;
             }
             else if (cmd == "texture") {
@@ -140,6 +146,10 @@ bool Scene::loadScene(const std::string& filename) {
                     normalMapList.push_back(newNormal);
                     currentNormalTexID = static_cast<int>(normalMapList.size() - 1);
                 }
+            }
+            else if (cmd == "indirect") {
+                if (!(ss >> indirectSamples)) throw std::runtime_error("Format of INDIRECT is incorrect (needs \"indirect (int)samples\").");
+                if (indirectSamples < 0) throw std::runtime_error("INDIRECT samples must be >= 0.");
             }
             else if (cmd == "v") {
                 float x, y, z;
@@ -233,9 +243,10 @@ bool Scene::loadScene(const std::string& filename) {
     return true;
 }
 
-Color Scene::shadeRay(const Ray& ray, const HitRecord& rec) {
+Color Scene::shadeRay(const Ray& ray, const HitRecord& rec, int depth, float currentIOR) {
     Color diffuseComponent(0, 0, 0);
     Color specularComponent(0, 0, 0);
+    Color indirectComponent(0, 0, 0);
 
     Color Od;
     if (rec.textureID >= 0 && rec.textureID < (int)textureList.size()) {
@@ -264,8 +275,23 @@ Color Scene::shadeRay(const Ray& ray, const HitRecord& rec) {
         N = rec.normal;
     }
 
+    // Determine whether the ray is entering or exiting the surface using the frontFace flag.
+    // rec.normal always faces the incoming ray (pre-flipped in intersect).
+    // entering is only used to select the correct IOR pair.
+    bool entering = rec.frontFace;
+    // hitNormal always faces the incoming ray for all shading and geometric calculations.
+    Vector3 hitNormal = N;
+    float cosThetaI = std::max(0.0f, -ray.direction.dot(N));
+
+    float n1 = currentIOR;
+    float n2 = entering ? rec.mtl.eta : bgIOR;
+
     Color ambient = Od * rec.mtl.ka;  // init the final color to the ambient color.
-    Vector3 V = (ray.origin - rec.p).normalize();          // view dierection
+    Vector3 viewVec = ray.origin - rec.p;
+    // Guard against zero-length view vector (can occur for near-grazing refracted rays
+    // inside thin transparent objects where ray origin and hit point are very close)
+    if (viewVec.length() < Math::EPSILON) return ambient.clamp();
+    Vector3 V = viewVec.normalize();
 
     for (const auto& light : lights) {
         Vector3 L;
@@ -282,36 +308,119 @@ Color Scene::shadeRay(const Ray& ray, const HitRecord& rec) {
         }
 
         // shadows
-        Point3 shadowOrigin = rec.p + N * 0.001f;  // prevent self-intersections
+        Point3 shadowOrigin = rec.p + hitNormal * 0.001f;  // prevent self-intersections
         Ray shadowRay(shadowOrigin, L);
-
-        float shadowFlag = 1.0f;
-        HitRecord shadowRec;
-        shadowRec.t = distToLight; // check the occlusion between the light source and the intersection point
+        float shadowFactor = 1.0f;
+        HitRecord sRec;
 
         for (const auto& obj : objects) {
-            if (obj->intersect(shadowRay, shadowRec)) {
-                shadowFlag = 0.0f;  // Obstruction detected
-                break;
+            sRec.t = distToLight;
+            if (obj->intersect(shadowRay, sRec)) {
+                shadowFactor *= (1.0f - sRec.mtl.alpha);
+                if (shadowFactor <= 0.0f) break;
             }
         }
 
-        if (shadowFlag > 0) {
-            float nDotL = std::max(0.0f, N.dot(L));
-            float attenuation = light.getAttenuation(distToLight);
+        if (shadowFactor > 0) {
+            float nDotL = std::max(0.0f, hitNormal.dot(L));
+            float attenuation = light.getAttenuation(distToLight) * shadowFactor;
             
             // Diffuse Component: I * Od * kd * (N dot L)
             diffuseComponent += light.i * Od * (rec.mtl.kd * nDotL * attenuation);
 
             // Specular Component: I * Os * ks * (N dot H)^n
-            Vector3 H = (L + V).normalize();
-            float nDotH = std::max(0.0f, N.dot(H));
-            specularComponent += light.i * rec.mtl.specularColor * (rec.mtl.ks * std::pow(nDotH, rec.mtl.n) * attenuation);
+            // Guard against zero-length H (occurs when L == -V, i.e. light behind viewer)
+            Vector3 HVec = L + V;
+            if (HVec.length() >= Math::EPSILON) {
+                Vector3 H = HVec.normalize();
+                float nDotH = std::max(0.0f, hitNormal.dot(H));
+                specularComponent += light.i * rec.mtl.specularColor * (rec.mtl.ks * std::pow(nDotH, rec.mtl.n) * attenuation);
+            }
         }
     }
 
     // get the final color
-    Color finalColor = ambient + diffuseComponent + specularComponent;
+    Color localColor = ambient + diffuseComponent + specularComponent;
+
+    // Reflection and Refraction
+    Color reflectColor(0, 0, 0);
+    Color refractColor(0, 0, 0);
+    float fresnelR = 1.0f;  // default total reflection weight
+
+    // Schlick's Approximation
+    float r0 = std::pow((n1 - n2) / (n1 + n2), 2);
+    fresnelR = r0 + (1.0f - r0) * std::pow(1.0f - cosThetaI, 5);
+
+    // Recursive reflection
+    if (rec.mtl.ks > 0 && depth < MAX_DEPTH) {
+        Vector3 R = (ray.direction - hitNormal * 2.0f * ray.direction.dot(hitNormal)).normalize();
+        reflectColor = traceRay(Ray(rec.p + hitNormal * 0.001f, R), depth + 1, n1);
+    }
+
+    // Recursive refraction (only when opacity alpha<1)
+    if (rec.mtl.alpha < 1.0f && depth < MAX_DEPTH) {
+        float etaRatio = n1 / n2;
+        float sin2ThetaT = etaRatio * etaRatio * (1.0f - cosThetaI * cosThetaI);
+
+        if (sin2ThetaT <= 1.0f) { // Check for total reflection
+            Vector3 T = (ray.direction * etaRatio + hitNormal * (etaRatio * cosThetaI - std::sqrt(1.0f - sin2ThetaT))).normalize();
+            Color incomingRefractColor = traceRay(Ray(rec.p - hitNormal * 0.001f, T), depth + 1, n2);  // T_lambda
+
+            // Beer's Law
+            if (!entering) {
+                float t = rec.t;
+                float ar = 1.0f - rec.mtl.diffuseColor.r;
+                float ag = 1.0f - rec.mtl.diffuseColor.g;
+                float ab = 1.0f - rec.mtl.diffuseColor.b;
+
+                refractColor.r = std::exp(-ar * t) * incomingRefractColor.r;
+                refractColor.g = std::exp(-ag * t) * incomingRefractColor.g;
+                refractColor.b = std::exp(-ab * t) * incomingRefractColor.b;
+            }
+            else {
+                refractColor = incomingRefractColor;
+            }
+        }
+        else {
+            fresnelR = 1.0f; // Total reflection occurs, with reflection weight set to 1
+        }
+    }
+
+    // According to the Schlick approximation and transparency mixing results
+    Color recursiveColor;
+    if (rec.mtl.alpha < 1.0f) {
+        // Transparent object: Reflection and refraction are assigned according to Fresnel weights
+        recursiveColor = reflectColor * fresnelR + refractColor * (1.0f - fresnelR);
+    }
+    else {
+        // Opaque object: reflection weighted by Fresnel reflectance (eta=1 gives ~0 at normal incidence)
+        recursiveColor = reflectColor * fresnelR;
+    }
+
+    if (indirectSamples > 0 && depth == 0 && rec.mtl.kd > 0) {
+        Vector3 Nt = hitNormal; 
+        Vector3 helper = (std::abs(Nt.x) > 0.9f) ? Vector3(0, 1, 0) : Vector3(1, 0, 0);
+        Vector3 tangent = Nt.cross(helper).normalize();
+        Vector3 bitangent = Nt.cross(tangent);
+
+        Color accumulatedColor(0, 0, 0);
+        for (int s = 0; s < indirectSamples; ++s) {
+            float r1 = (float)rand() / RAND_MAX;
+            float r2 = (float)rand() / RAND_MAX;
+            float phi = 2.0f * Math::PI * r1;
+            float r = std::sqrt(r2);
+            float x = r * std::cos(phi);
+            float y = r * std::sin(phi);
+            float z = std::sqrt(1.0f - r2);
+
+            Vector3 sampleDir = (tangent * x + bitangent * y + Nt * z).normalize();
+
+            accumulatedColor += traceRay(Ray(rec.p + hitNormal * 0.001f, sampleDir), depth + 1, currentIOR);
+        }
+        indirectComponent = accumulatedColor * (1.0f / (float)indirectSamples) * (Od * rec.mtl.kd);
+    }
+
+    Color finalColor = localColor + recursiveColor + indirectComponent;
 
     // Depth Cueing
     if (dc.enabled) {
@@ -343,18 +452,9 @@ void Scene::render(const std::string& outputName) {
     for (int j = 0; j < height; ++j) {
         for (int i = 0; i < width; ++i) {
             Ray ray = camera.getRay(i, j);
-            HitRecord rec;
-            // iterate all the objects to find the closest intersection point
-            for (const auto& obj : objects) {
-                obj->intersect(ray, rec);
-            }
-            Color finalPixelColor;
-            if (rec.hit) {
-                finalPixelColor = shadeRay(ray, rec);
-            }
-            else {
-                finalPixelColor = bgColor;
-            }
+            
+            Color finalPixelColor = traceRay(ray, 0, bgIOR);
+
             // write in the pixel
             outFile << finalPixelColor.getIntR() << " "
                     << finalPixelColor.getIntG() << " "
@@ -411,3 +511,16 @@ void Scene::parseFaceToken(const std::string& token, int& v, int& vt, int& vn) {
 }
 
 
+Color Scene::traceRay(const Ray& ray, int depth, float currentIOR) {
+    if (depth >= MAX_DEPTH) return Color(0, 0, 0);
+
+    HitRecord rec;
+    for (const auto& obj : objects) {
+        obj->intersect(ray, rec);
+    }
+
+    if (rec.hit) {
+        return shadeRay(ray, rec, depth, currentIOR);
+    }
+    return bgColor;
+}

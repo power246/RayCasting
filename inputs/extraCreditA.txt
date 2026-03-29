@@ -1,0 +1,25 @@
+eye 0 0 10
+imsize 600 300
+viewdir 0 0 -1
+updir 0 1 0
+vfov 35
+ 
+bkgcolor 0.72 0.72 0.72 1
+ 
+light -5 12 10 1 0.9
+light  5  8 10 1 0.6
+ 
+# Background blue spheres - visible behind the transparent spheres
+mtlcolor 0.1 0.35 0.9 1.0 1.0 1.0 0.2 0.65 0.3 40 1.0 1.0
+sphere -2.5 0 -4 2.5
+sphere  2.5 0 -4 2.5
+ 
+# LEFT: thin transparent red sphere (radius = 0.5)
+# The blue background is clearly visible with a mild red tint
+mtlcolor 0.85 0.15 0.15 1.0 1.0 1.0 0.02 0.05 0.3 100 0.15 1.5
+sphere -2.5 0 0 0.4
+ 
+# RIGHT: thick transparent red sphere (radius = 2.0)
+# The blue background is almost completely blocked - deep saturated red
+mtlcolor 0.85 0.15 0.15 1.0 1.0 1.0 0.02 0.05 0.3 100 0.15 1.5
+sphere 2.5 0 0 0.8

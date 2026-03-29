@@ -67,16 +67,20 @@ bool Cone::intersect(const Ray& ray, HitRecord& rec) {
         rec.hit = true;
         rec.p = ray.pointAt(rec.t);
         rec.mtl = this->mtlColor;
+        rec.textureID = this->texID;
+        rec.normalTexID = this->normalTexID;
         if (tMin == tCap) {
-            // If the intersection point is on the bottom face, the normal is v
-            Vector3 normal = v;
-            rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+            // Cap: outward normal points in axis direction (away from cone interior)
+            Vector3 outwardNormal = v;
+            rec.frontFace = (ray.direction.dot(outwardNormal) < 0);
+            rec.normal = rec.frontFace ? outwardNormal : (outwardNormal * -1.0f);
         }
         else {
-            // Side: The projection of the axial vector v in the plane perpendicular to the generatrix e
+            // Side: outward normal is the projection of generatrix direction minus axis direction
             Vector3 e = (rec.p - center).normalize();
-            Vector3 normal = (e * v.dot(e) - v).normalize();
-            rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+            Vector3 outwardNormal = (e * v.dot(e) - v).normalize();
+            rec.frontFace = (ray.direction.dot(outwardNormal) < 0);
+            rec.normal = rec.frontFace ? outwardNormal : (outwardNormal * -1.0f);
         }
         return true;
     }

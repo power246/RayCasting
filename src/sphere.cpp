@@ -30,8 +30,9 @@ bool Sphere::intersect(const Ray& ray, HitRecord& rec) {
         rec.mtl = this->mtlColor;
         rec.normalTexID = this->normalTexID;
 
-        Vector3 normal = (rec.p - center).normalize();
-        rec.normal = (ray.direction.dot(normal) < 0) ? normal : normal * -1.0f; // deal with the light inside the object
+        Vector3 outwardNormal = (rec.p - center).normalize();
+        rec.frontFace = (ray.direction.dot(outwardNormal) < 0);
+        rec.normal = rec.frontFace ? outwardNormal : (outwardNormal * -1.0f);
         
         rec.textureID = this->texID;
         Vector3 localP = (rec.p - center) / radius;  // Get local coordinate on unit sphere
